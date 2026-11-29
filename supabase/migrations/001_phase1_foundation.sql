@@ -1,6 +1,6 @@
 -- Study Companion — Phase 1 foundation (sc_ prefix, additive only)
 create extension if not exists vector with schema extensions;
-create extension if not exists pg_trgm;
+create extension if not exists pg_trgm with schema extensions;
 
 create table if not exists public.sc_documents (
   id uuid primary key default gen_random_uuid(),
@@ -41,7 +41,7 @@ create table if not exists public.sc_document_pages (
   unique (document_id, page_number)
 );
 create index if not exists sc_pages_user_idx on public.sc_document_pages(user_id);
-create index if not exists sc_pages_text_trgm on public.sc_document_pages using gin (text gin_trgm_ops);
+create index if not exists sc_pages_text_trgm on public.sc_document_pages using gin (text extensions.gin_trgm_ops);
 
 create table if not exists public.sc_document_headings (
   id uuid primary key default gen_random_uuid(),

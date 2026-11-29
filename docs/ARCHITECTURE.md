@@ -1,5 +1,17 @@
 # Study Companion — Architecture
 
+## 0. Open-source integration decision (29 Nov 2026)
+
+Teeno repos ka code inspect kiya:
+- **OpenTutor (MIT)** — FastAPI + Next.js + SQLite, LangGraph agents, FSRS, flashcards, quiz, hybrid search, Marker PDF parser, Ollama/Gemini/Groq router. Best features, par **Python server + Marker (GPU/8–16 GB RAM)** chahiye.
+- **StudyForge (MIT)** — FastAPI + Next.js, FSRS-6, weak-concept re-teaching. Same server problem.
+- **Aula (AGPL-3.0)** — Electron desktop app. Code copy nahi; sirf ideas.
+
+User ke paas **sirf mobile + iPad** hai, koi computer nahi. Isliye OpenTutor ko as-is chalana possible nahi (Ollama/Marker/local server). Faisla:
+- Base = ye PWA (iPad/phone par chalta, Supabase free backend).
+- OpenTutor + StudyForge ke MIT modules (FSRS, search fusion, prompts, re-teaching) **JS/Deno me port** honge, attribution ke saath (THIRD_PARTY_LICENSES.md).
+- Local AI (Ollama) ki jagah free cloud AI (Gemini / Groq) Edge Functions ke through; model abstraction layer rahega taaki future me computer mile to Ollama jod sakein.
+
 ## 1. Technical architecture (aur original spec se kya badla, kyun)
 
 | Spec me tha | Hum kya use kar rahe | Kyun |
