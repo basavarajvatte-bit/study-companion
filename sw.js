@@ -1,9 +1,9 @@
 // App-shell cache. Network-first so updates show immediately; Supabase/API calls are never cached.
-const CACHE = 'sc-shell-v1';
+const CACHE = 'sc-shell-v2';
 const SHELL = ['./', './index.html', './styles.css', './icon.svg', './manifest.webmanifest',
   './src/app.js', './src/ui.js', './src/theme.js', './src/config.js', './src/supabase.js', './src/docs.js', './src/jobs.js',
   './src/pdf/analyze.js', './src/pdf/extract.js', './src/pages/auth.js', './src/pages/home.js', './src/pages/library.js',
-  './src/pages/document.js', './src/pages/settings.js'];
+  './src/pages/document.js', './src/pages/settings.js', './src/pages/tutor.js', './src/ai.js', './src/md.js'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

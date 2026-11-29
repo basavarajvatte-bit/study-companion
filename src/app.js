@@ -6,19 +6,19 @@ import { homeView } from './pages/home.js';
 import { libraryView } from './pages/library.js';
 import { documentView, pageView } from './pages/document.js';
 import { settingsView } from './pages/settings.js';
+import { tutorHome, tutorDoc, askView, teachView } from './pages/tutor.js';
 
 initTheme();
 
 // Nav: built sections are links; later-phase sections are shown as "coming in Phase N" info pages.
 const NAV = [
-  ['home', 'Home', '🏠'], ['library', 'My Library', '📚'], ['tutor', 'AI Tutor', '🧑‍🏫', 2],
+  ['home', 'Home', '🏠'], ['library', 'My Library', '📚'], ['tutor', 'AI Tutor', '🧑‍🏫'],
   ['flashcards', 'Flashcards', '🃏', 3], ['tests', 'Practice Tests', '📝', 3], ['revision', 'Revision', '🔁', 4],
   ['performance', 'Performance', '📈', 4], ['settings', 'Settings', '⚙️'],
 ];
 const MOBILE = ['home', 'library', 'tutor', 'revision', 'settings'];
 
 const SOON = {
-  tutor: 'PDF se interactive teaching, sawal-jawab, page references ke saath.',
   flashcards: 'Atomic Anki-style cards, Again/Hard/Good/Easy, Anki export.',
   tests: 'MCQ, clinical cases, viva, timed mock tests, negative marking.',
   revision: 'FSRS spaced repetition, roz ki revision queue.',
@@ -42,6 +42,10 @@ function route() {
   const [r, a, b, c] = parts;
   if (r === 'doc' && a && b === 'page' && c) return ['library', () => pageView(ctx, a, c)];
   if (r === 'doc' && a) return ['library', () => documentView(ctx, a)];
+  if (r === 'tutor' && a) return ['tutor', () => tutorDoc(ctx, a)];
+  if (r === 'tutor') return ['tutor', () => tutorHome(ctx)];
+  if (r === 'ask' && a) return ['tutor', () => askView(ctx, a, b)];
+  if (r === 'teach' && a) return ['tutor', () => teachView(ctx, a)];
   const views = { home: homeView, library: libraryView, settings: settingsView };
   if (views[r]) return [r, () => views[r](ctx)];
   if (SOON[r]) return [r, () => soonView(r)];

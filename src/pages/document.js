@@ -2,6 +2,7 @@ import { h, fill, spinner, errorBox, badge, fmtBytes, fmtDate, toast } from '../
 import { getDocument, getPages, getHeadings, getPage, deleteDocument, signedUrl } from '../docs.js';
 import { startJob, getJob, subscribe } from '../jobs.js';
 import { progressBar } from './library.js';
+import { readyNote } from './tutor.js';
 
 export function documentView(ctx, id) {
   const root = h('div', {}, spinner());
@@ -41,7 +42,9 @@ export function documentView(ctx, id) {
           stat(doc.pages_empty, 'Khaali pages'), stat(doc.pages_failed, 'Fail pages', doc.pages_failed ? 'bad' : ''),
           stat(doc.images_total, 'Images/diagrams')),
         missing > 0 && !running ? h('div', { class: 'card error' }, `${missing} page abhi padhe nahi gaye.`) : null,
+        !running && doc.page_count ? readyNote(doc, load) : null,
         h('div', { class: 'row gap wrap' },
+          doc.index_status === 'ready' ? h('a', { class: 'btn primary', href: `#/tutor/${id}` }, '🧑‍🏫 AI se padho') : null,
           h('button', { class: 'btn', onclick: () => open() }, 'Asli PDF kholo'),
           !running && (doc.status !== 'processed' || bad.length) ? h('button', { class: 'btn primary', onclick: () => rerun(true) },
             doc.status === 'uploaded' || missing > 0 ? 'Padhna shuru/jaari karo' : 'Fail pages dobara') : null,
