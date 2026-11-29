@@ -9,33 +9,24 @@ import { settingsView } from './pages/settings.js';
 import { tutorHome, tutorDoc, askView, teachView } from './pages/tutor.js';
 import { testsHome, testRun, testResult, notebookView } from './pages/tests.js';
 import { cardsHome, reviewSession } from './pages/cards.js';
+import { performanceView } from './pages/performance.js';
+import { revisionView } from './pages/revision.js';
+import { trackRoute } from './tracker.js';
 
 initTheme();
 
 // Nav: built sections are links; later-phase sections are shown as "coming in Phase N" info pages.
 const NAV = [
   ['home', 'Home', '🏠'], ['library', 'My Library', '📚'], ['tutor', 'AI Tutor', '🧑‍🏫'],
-  ['flashcards', 'Flashcards', '🃏'], ['tests', 'Practice Tests', '📝'], ['revision', 'Revision', '🔁', 4],
-  ['performance', 'Performance', '📈', 4], ['settings', 'Settings', '⚙️'],
+  ['flashcards', 'Flashcards', '🃏'], ['tests', 'Practice Tests', '📝'], ['revision', 'Revision', '🔁'],
+  ['performance', 'Performance', '📈'], ['settings', 'Settings', '⚙️'],
 ];
-const MOBILE = ['home', 'library', 'tutor', 'flashcards', 'tests'];
+const MOBILE = ['home', 'tutor', 'flashcards', 'revision', 'tests'];
 
-const SOON = {
-  revision: 'FSRS spaced repetition, roz ki revision queue.',
-  performance: 'Strong/weak topics, retention, honest mastery score.',
-};
 
 const app = document.getElementById('app');
 let ctx = { user: null };
 let rendered = false;
-
-function soonView(key) {
-  const item = NAV.find((n) => n[0] === key);
-  return h('div', {}, h('h1', {}, `${item[2]} ${item[1]}`),
-    h('div', { class: 'card soft' }, h('span', { class: 'badge info' }, `Phase ${item[3]}`), h('p', {}, SOON[key]),
-      h('p', { class: 'muted small' }, 'Ye section abhi ban raha hai. Tab tak Library me PDFs daal ke ready rakho.'),
-      h('a', { class: 'btn', href: '#/library' }, 'Library kholo')));
-}
 
 function route() {
   const [path, qs] = location.hash.replace(/^#\/?/, '').split('?');
@@ -50,6 +41,8 @@ function route() {
   if (r === 'notebook') return ['tests', () => notebookView(ctx, 'wrong')];
   if (r === 'bookmarks') return ['tests', () => notebookView(ctx, 'bookmarks')];
   if (r === 'flashcards') return ['flashcards', () => cardsHome(ctx, params)];
+  if (r === 'revision') return ['revision', () => revisionView(ctx)];
+  if (r === 'performance') return ['performance', () => performanceView(ctx)];
   if (r === 'review') return ['flashcards', () => reviewSession(ctx)];
   if (r === 'tutor' && a) return ['tutor', () => tutorDoc(ctx, a)];
   if (r === 'tutor') return ['tutor', () => tutorHome(ctx)];
@@ -57,7 +50,6 @@ function route() {
   if (r === 'teach' && a) return ['tutor', () => teachView(ctx, a)];
   const views = { home: homeView, library: libraryView, settings: settingsView };
   if (views[r]) return [r, () => views[r](ctx)];
-  if (SOON[r]) return [r, () => soonView(r)];
   return ['home', () => homeView(ctx)];
 }
 
@@ -75,6 +67,9 @@ function render() {
   if (ctx.recovery) { app.replaceChildren(authView({ recovery: true })); return; }
   const [active, make] = route();
   app.replaceChildren(shell(active, make()));
+  const h0 = location.hash.replace(/^#\/?/, '').split('/');
+  trackRoute({ teach: 'tutor', ask: 'ask', test: 'test', review: 'review', doc: h0[2] === 'page' ? 'reading' : null }[h0[0]] ?? null,
+    (h0[0] === 'ask' || h0[0] === 'doc') ? h0[1] || null : null);
   window.scrollTo(0, 0);
 }
 

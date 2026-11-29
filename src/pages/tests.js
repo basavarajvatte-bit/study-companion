@@ -11,6 +11,24 @@ const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) {
 const field = (l, el) => h('label', { class: 'field' }, h('span', {}, l), el);
 const letter = (i) => String.fromCharCode(65 + i);
 
+/** Make a test from the question bank; asks AI for more questions when the bank is short. */
+export async function buildTest({ p, types = ['mcq', 'case'], n = 10, minutes = 0, negative = 0, difficulty = 'mixed', onlyPyq = false, onStatus = () => {} }) {
+  onStatus('Question bank dekh raha hoon…');
+  let bank = await questionBank(p.document_id, p.page_from, p.page_to, types, onlyPyq);
+  if (difficulty !== 'mixed') bank = bank.filter((q) => q.difficulty === difficulty);
+  if (bank.length < n && !onlyPyq) {
+    const need = n - bank.length;
+    onStatus(`AI ${need} naye sawal bana raha hai… (thoda time lagega)`);
+    const made = await inBatches(need, 10, async (k) => (await generateQuestions({ document_id: p.document_id, page_from: p.page_from, page_to: p.page_to, count: k, types, difficulty })).questions,
+      (d, t) => onStatus(`AI ne ${d}/${t} sawal banaye…`));
+    bank = bank.concat(made);
+  }
+  if (!bank.length) throw new Error(onlyPyq ? 'Is topic me koi PYQ nahi mila. Pehle "PYQ PDF se sawal nikalo" karo.' : 'Sawal nahi ban paaye. Dobara try karo.');
+  const qs = shuffle(bank).slice(0, n);
+  return createTest({ document_id: p.document_id, title: `${p.doc?.title ?? p.doc_title ?? ''} · ${p.title}`.slice(0, 200),
+    config: { count: qs.length, minutes, negative, types, page_from: p.page_from, page_to: p.page_to }, question_ids: qs.map((q) => q.id) });
+}
+
 // #/tests
 export function testsHome() {
   const root = h('div', {}, spinner());
@@ -37,20 +55,7 @@ export function testsHome() {
         const n = +count.value;
         btn.disabled = true;
         try {
-          status.textContent = 'Question bank dekh raha hoon…';
-          let bank = await questionBank(p.document_id, p.page_from, p.page_to, types, onlyPyq.checked);
-          if (diff.value !== 'mixed') bank = bank.filter((q) => q.difficulty === diff.value);
-          if (bank.length < n && !onlyPyq.checked) {
-            const need = n - bank.length;
-            status.textContent = `AI ${need} naye sawal bana raha hai… (thoda time lagega)`;
-            const made = await inBatches(need, 10, async (k) => (await generateQuestions({ document_id: p.document_id, page_from: p.page_from, page_to: p.page_to, count: k, types, difficulty: diff.value })).questions,
-              (d, t) => { status.textContent = `AI ne ${d}/${t} sawal banaye…`; });
-            bank = bank.concat(made);
-          }
-          if (!bank.length) throw new Error(onlyPyq.checked ? 'Is topic me koi PYQ nahi mila. Pehle "PYQ PDF se sawal nikalo" karo.' : 'Sawal nahi ban paaye. Dobara try karo.');
-          const qs = shuffle(bank).slice(0, n);
-          const t = await createTest({ document_id: p.document_id, title: `${p.doc?.title ?? ''} · ${p.title}`.slice(0, 200),
-            config: { count: qs.length, minutes: +mins.value, negative: +neg.value, types, page_from: p.page_from, page_to: p.page_to }, question_ids: qs.map((q) => q.id) });
+          const t = await buildTest({ p, types, n, minutes: +mins.value, negative: +neg.value, difficulty: diff.value, onlyPyq: onlyPyq.checked, onStatus: (m) => { status.textContent = m; } });
           location.hash = `#/test/${t.id}`;
         } catch (err) { toast(err.message, 'bad'); status.textContent = ''; }
         btn.disabled = false;

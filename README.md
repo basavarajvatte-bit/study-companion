@@ -12,6 +12,6 @@ AI personal study companion — PDF se padhao, sawal pucho, flashcards, revision
 - [x] Phase 1 — Foundation (auth, upload, page-wise extraction, OCR, headings)
 - [x] Phase 2 — RAG (Gemini embeddings + hybrid search), page-cited Q&A, Teaching Agent with check questions, hints, answer evaluation
 - [x] Phase 3 — Question bank (8 types incl. clinical cases), PYQ extraction, timed tests with negative marking, AI grading of written answers, wrong-question notebook, bookmarks, flashcards with FSRS review, Anki/CSV export + import
-- [ ] Phase 4 — FSRS revision, analytics
+- [x] Phase 4 — Performance analyst (per-topic mastery with evidence rule, weak/forgotten detection, retention, speed, streak, study time), adaptive daily planner (overdue first, exam-aware, editable)
 - [ ] Phase 5 — Voice, images, knowledge graph
 - [ ] Phase 6 — Production hardening

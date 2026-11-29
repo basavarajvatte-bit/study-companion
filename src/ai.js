@@ -47,8 +47,11 @@ export function topicsFromHeadings(heads, pageCount) {
     for (let p = 1; p <= pageCount; p += 8) out.push({ title: `Pages ${p}–${Math.min(pageCount, p + 7)}`, page_from: p, page_to: Math.min(pageCount, p + 7), level: 1 });
     return out;
   }
-  return list.map((h, i) => {
+  const out = list.map((h, i) => {
     const next = list.slice(i + 1).find((x) => x.page_number > h.page_number);
     return { title: h.title, level: h.level, page_from: h.page_number, page_to: next ? Math.max(h.page_number, next.page_number - 1) : pageCount };
   });
+  // Pehli heading se pehle ke pages bhi kisi topic me aayein (koi page chhoote nahi)
+  if (list[0].page_number > 1) out.unshift({ title: `Shuruati pages (p1–${list[0].page_number - 1})`, level: 1, page_from: 1, page_to: list[0].page_number - 1 });
+  return out;
 }
