@@ -1,6 +1,7 @@
 import { h, fill, toast, spinner, errorBox } from '../ui.js';
 import { sb, must } from '../supabase.js';
 import { applyTheme } from '../theme.js';
+import { voices, getVoiceName, getRate, setPref, speak, speechSupported, autoSpeak } from '../speak.js';
 
 const OPTS = {
   language: [['hinglish', 'Hinglish'], ['english', 'English'], ['hindi', 'Hindi'], ['marathi', 'Marathi']],
@@ -30,10 +31,34 @@ export function settingsView(ctx) {
           field('Padhai ki bhasha', f.language), field('Teaching mode', f.teaching_mode),
           field('Roz kitne minute padhoge', f.daily_minutes), field('Theme', f.theme),
           h('button', { class: 'btn primary', type: 'submit' }, 'Save karo')),
+        speechCard(field),
         h('div', { class: 'card' }, h('p', { class: 'muted small' }, `Login: ${ctx.user.email}`),
           h('button', { class: 'btn danger', onclick: async () => { await sb.auth.signOut(); location.hash = '#/'; } }, 'Logout')));
     } catch (e) { fill(root, errorBox(e.message, load)); }
   };
   load();
   return root;
+}
+
+// Bolne ki awaaz — sirf is device par save hoti hai
+function speechCard(field) {
+  if (!speechSupported()) return h('div', { class: 'card' }, h('h2', {}, '🔊 Padh ke sunana'), h('p', { class: 'muted' }, 'Is browser me bolne wali awaaz nahi hai.'));
+  const vSel = h('select', {});
+  const fillVoices = () => {
+    const vs = voices();
+    vSel.replaceChildren(h('option', { value: '' }, 'Apne aap chuno (Indian awaaz)'),
+      ...vs.map((v) => h('option', { value: v.name, selected: v.name === getVoiceName() }, `${v.name} (${v.lang})`)));
+  };
+  fillVoices();
+  speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
+  const rate = h('select', {}, [['0.8', 'Dheere'], ['1', 'Normal'], ['1.2', 'Thoda tez'], ['1.5', 'Tez']]
+    .map(([v, l]) => h('option', { value: v, selected: String(getRate()) === v }, l)));
+  const auto = h('input', { type: 'checkbox', checked: autoSpeak() });
+  vSel.addEventListener('change', () => setPref('sc-tts-voice', vSel.value));
+  rate.addEventListener('change', () => setPref('sc-tts-rate', rate.value));
+  auto.addEventListener('change', () => setPref('sc-tts-auto', auto.checked ? '1' : '0'));
+  return h('div', { class: 'card' }, h('h2', {}, '🔊 Padh ke sunana'),
+    field('Awaaz', vSel), field('Speed', rate),
+    h('label', { class: 'row gap small', style: 'margin-bottom:.75rem' }, auto, 'AI ka har jawab apne aap bolkar sunao'),
+    h('button', { class: 'btn', type: 'button', onclick: () => speak('Namaste! Main aapka study companion hoon. PCOS me insulin resistance hoti hai.', 'test') }, '▶ Awaaz test karo'));
 }

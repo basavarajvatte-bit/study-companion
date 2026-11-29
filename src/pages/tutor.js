@@ -3,6 +3,7 @@ import { md } from '../md.js';
 import { listDocuments, getDocument, getHeadings } from '../docs.js';
 import { ask, teach, listSessions, getMessages, getSession, topicsFromHeadings } from '../ai.js';
 import { startIndex, getIndexJob, subscribe } from '../jobs.js';
+import { speakButton, speak, autoSpeak, setPref, speechSupported } from '../speak.js';
 
 const pageChips = (docId, pages) => pages?.length
   ? h('div', { class: 'chips' }, h('span', { class: 'muted small' }, 'Source:'), pages.map((p) => h('a', { class: 'chip', href: `#/doc/${docId}/page/${p}` }, `p${p}`)))
@@ -76,6 +77,25 @@ export function tutorDoc(ctx, docId) {
   return root;
 }
 
+function spoken(m) {
+  const meta = m.meta || {};
+  const v = meta.verdict;
+  return [v === 'correct' ? 'Sahi jawab.' : v === 'partial' ? 'Aadha sahi.' : v === 'wrong' ? 'Galat.' : '', m.content,
+    meta.missing?.length ? 'Chhoot gaya: ' + meta.missing.join(', ') + '.' : '',
+    meta.misconception ? 'Galatfehmi: ' + meta.misconception : '',
+    meta.question ? 'Sawal: ' + meta.question : '',
+    meta.extra ? 'Extra jaankari, PDF se nahi: ' + meta.extra : ''].filter(Boolean).join(' ');
+}
+
+// Toggle: har naya AI jawab apne aap bolkar sunao (hands-free padhai)
+function autoToggle() {
+  if (!speechSupported()) return null;
+  const cb = h('input', { type: 'checkbox', checked: autoSpeak() });
+  cb.addEventListener('change', () => setPref('sc-tts-auto', cb.checked ? '1' : '0'));
+  return h('label', { class: 'row gap small autospeak' }, cb, '🔊 Har jawab apne aap bolkar sunao');
+}
+const maybeSpeak = (m) => { if (autoSpeak()) speak(spoken(m), 'auto'); };
+
 function bubble(docId, m) {
   const meta = m.meta || {};
   if (m.role === 'user') return h('div', { class: 'msg me' }, m.content);
@@ -89,7 +109,7 @@ function bubble(docId, m) {
     meta.question ? h('div', { class: 'qbox' }, h('b', {}, '❓ Sawal: '), meta.question) : null,
     meta.found_in_pdf === false ? h('div', { class: 'badge warn' }, 'PDF me pakka jawab nahi mila') : null,
     meta.extra ? h('div', { class: 'extra' }, h('b', {}, 'ℹ️ Extra jaankari (PDF se nahi, AI ki general knowledge — verify karo):'), md(meta.extra)) : null,
-    pageChips(docId, meta.pages));
+    h('div', { class: 'row between wrap msgfoot' }, pageChips(docId, meta.pages) || h('span'), speakButton(() => spoken(m))));
 }
 
 // #/ask/<docId>[/<sessionId>]
@@ -108,13 +128,14 @@ export function askView(ctx, docId, sessionId) {
     try {
       const r = await ask(docId, q, sid);
       if (!sid) { sid = r.session_id; history.replaceState(null, '', `#/ask/${docId}/${sid}`); }
-      wait.replaceWith(bubble(docId, { role: 'assistant', content: r.answer, meta: r }));
+      const am = { role: 'assistant', content: r.answer, meta: r };
+      wait.replaceWith(bubble(docId, am)); maybeSpeak(am);
     } catch (err) { wait.replaceWith(h('div', { class: 'msg ai v-wrong' }, '⚠️ ' + err.message)); input.value = q; }
     btn.disabled = false; log.lastChild?.scrollIntoView({ block: 'end' });
   };
   const root = h('div', {},
     h('a', { href: `#/tutor/${docId}`, class: 'muted small' }, '← Wapas'),
-    h('h1', {}, '💬 Sawal pucho'), log,
+    h('h1', {}, '💬 Sawal pucho'), autoToggle(), log,
     h('form', { class: 'composer', onsubmit: send }, input, btn));
   if (sid) getMessages(sid).then((ms) => { ms.forEach((m) => log.append(bubble(docId, m))); log.lastChild?.scrollIntoView({ block: 'end' }); })
     .catch((e) => log.append(errorBox(e.message)));
@@ -146,7 +167,8 @@ export function teachView(ctx, sessionId) {
         log.append(wait); wait.scrollIntoView({ block: 'end' });
         try {
           const r = await teach({ step, session_id: sessionId, ...extra });
-          wait.replaceWith(bubble(docId, { role: 'assistant', content: r.text, meta: r }));
+          const am = { role: 'assistant', content: r.text, meta: r };
+          wait.replaceWith(bubble(docId, am)); maybeSpeak(am);
           cur = { progress: r.state.progress, has_question: r.state.has_question, finished: r.state.finished, suggest: r.suggest_reteach };
           if (step === 'answer') answer.value = '';
         } catch (err) { wait.replaceWith(h('div', { class: 'msg ai v-wrong' }, '⚠️ ' + err.message)); }
@@ -172,7 +194,7 @@ export function teachView(ctx, sessionId) {
         h('a', { href: `#/tutor/${docId}`, class: 'muted small' }, '← Topics'),
         h('h1', {}, '📖 ', s.title),
         h('div', { class: 'progress' }, bar, h('div', { class: 'muted small' }, `Pages ${state.page_from}–${state.page_to}`)),
-        log, ansForm, controls);
+        autoToggle(), log, ansForm, controls);
 
       const first = sessionStorage.getItem('sc-first-' + sessionId);
       const msgs = await getMessages(sessionId);

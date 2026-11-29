@@ -3,6 +3,7 @@ import { getDocument, getPages, getHeadings, getPage, deleteDocument, signedUrl 
 import { startJob, getJob, subscribe } from '../jobs.js';
 import { progressBar } from './library.js';
 import { readyNote } from './tutor.js';
+import { speakButton } from '../speak.js';
 
 export function documentView(ctx, id) {
   const root = h('div', {}, spinner());
@@ -85,6 +86,7 @@ export function pageView(ctx, id, n) {
             p.error ? h('p', { class: 'bad small' }, p.error) : null,
             p.ocr_confidence != null && p.ocr_confidence < 70 ? h('p', { class: 'warn small' }, 'OCR bharosa kam hai — kuch shabd galat ho sakte hain. Asli page se milao.') : null,
             p.image_count ? h('p', { class: 'muted small' }, 'Is page par image/diagram hai. Uski explanation Phase 5 me aayegi; abhi asli PDF me dekho.') : null,
+            p.text ? h('div', { class: 'row', style: 'margin-top:.6rem' }, speakButton(() => p.text, 'Ye page suno')) : null,
             h('pre', { class: 'pagetext' }, p.text || '(koi text nahi)')),
         h('button', { class: 'btn', onclick: async () => {
           const w = window.open('', '_blank');
