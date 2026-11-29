@@ -7,20 +7,20 @@ import { libraryView } from './pages/library.js';
 import { documentView, pageView } from './pages/document.js';
 import { settingsView } from './pages/settings.js';
 import { tutorHome, tutorDoc, askView, teachView } from './pages/tutor.js';
+import { testsHome, testRun, testResult, notebookView } from './pages/tests.js';
+import { cardsHome, reviewSession } from './pages/cards.js';
 
 initTheme();
 
 // Nav: built sections are links; later-phase sections are shown as "coming in Phase N" info pages.
 const NAV = [
   ['home', 'Home', '🏠'], ['library', 'My Library', '📚'], ['tutor', 'AI Tutor', '🧑‍🏫'],
-  ['flashcards', 'Flashcards', '🃏', 3], ['tests', 'Practice Tests', '📝', 3], ['revision', 'Revision', '🔁', 4],
+  ['flashcards', 'Flashcards', '🃏'], ['tests', 'Practice Tests', '📝'], ['revision', 'Revision', '🔁', 4],
   ['performance', 'Performance', '📈', 4], ['settings', 'Settings', '⚙️'],
 ];
-const MOBILE = ['home', 'library', 'tutor', 'revision', 'settings'];
+const MOBILE = ['home', 'library', 'tutor', 'flashcards', 'tests'];
 
 const SOON = {
-  flashcards: 'Atomic Anki-style cards, Again/Hard/Good/Easy, Anki export.',
-  tests: 'MCQ, clinical cases, viva, timed mock tests, negative marking.',
   revision: 'FSRS spaced repetition, roz ki revision queue.',
   performance: 'Strong/weak topics, retention, honest mastery score.',
 };
@@ -38,10 +38,19 @@ function soonView(key) {
 }
 
 function route() {
-  const parts = (location.hash.replace(/^#\/?/, '') || 'home').split('/');
+  const [path, qs] = location.hash.replace(/^#\/?/, '').split('?');
+  const params = Object.fromEntries(new URLSearchParams(qs || ''));
+  const parts = (path || 'home').split('/');
   const [r, a, b, c] = parts;
   if (r === 'doc' && a && b === 'page' && c) return ['library', () => pageView(ctx, a, c)];
   if (r === 'doc' && a) return ['library', () => documentView(ctx, a)];
+  if (r === 'test' && a && b === 'result') return ['tests', () => testResult(ctx, a)];
+  if (r === 'test' && a) return ['tests', () => testRun(ctx, a)];
+  if (r === 'tests') return ['tests', () => testsHome(ctx)];
+  if (r === 'notebook') return ['tests', () => notebookView(ctx, 'wrong')];
+  if (r === 'bookmarks') return ['tests', () => notebookView(ctx, 'bookmarks')];
+  if (r === 'flashcards') return ['flashcards', () => cardsHome(ctx, params)];
+  if (r === 'review') return ['flashcards', () => reviewSession(ctx)];
   if (r === 'tutor' && a) return ['tutor', () => tutorDoc(ctx, a)];
   if (r === 'tutor') return ['tutor', () => tutorHome(ctx)];
   if (r === 'ask' && a) return ['tutor', () => askView(ctx, a, b)];

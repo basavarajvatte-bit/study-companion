@@ -2,13 +2,13 @@
 
 | Project | License | Kaise use | Status |
 |---|---|---|---|
-| [OpenTutor](https://github.com/zijinz456/OpenTutor) | MIT, © 2026 Zijin Zhang | FSRS scheduler, hybrid-search fusion, quiz/flashcard prompts, model-router idea — Python se JS/Deno me port honge (Phase 2–4) | Planned; har ported file ke upar attribution |
-| [StudyForge](https://github.com/Akhilvallala1/studyforge) | MIT, © 2026 Akhil Vallala | Weak-concept re-teaching + remedial practice logic (port) | Planned |
+| [OpenTutor](https://github.com/zijinz456/OpenTutor) | MIT, © 2026 Zijin Zhang | **FSRS-5 scheduler ported** to `src/fsrs.js` (changes: JS port, Again/Hard re-show in same session); RRF hybrid-search idea in `sc_search` | In use |
+| [StudyForge](https://github.com/Akhilvallala1/studyforge) | MIT, © 2026 Akhil Vallala | Weak-concept re-teaching idea (repeated misses → explain differently) in tutor | In use (idea, no code copied) |
 | [Aula](https://github.com/luumlabs/aula) | AGPL-3.0 | **Code copy nahi.** Sirf product ideas (hints without answer, guess-before-explain) | Reference only |
 | [pdf.js](https://github.com/mozilla/pdf.js) | Apache-2.0 | PDF text/images/outline (CDN se load) | In use |
 | [tesseract.js](https://github.com/naptha/tesseract.js) | Apache-2.0 | Scanned page OCR (CDN) | In use |
 | [supabase-js](https://github.com/supabase/supabase-js) | MIT | Auth, DB, storage (CDN) | In use |
-| [FSRS](https://github.com/open-spaced-repetition) | MIT | Algorithm (OpenTutor port ke through) | Phase 4 |
+| [FSRS](https://github.com/open-spaced-repetition) | MIT | Algorithm (OpenTutor port ke through) | In use |
 
 Not used (hardware/hosting): Docling (MIT), Marker (GPL-3.0 code + restricted model weights), RAGFlow (Apache-2.0), Ollama (MIT), Whisper (MIT) — inke liye computer/server chahiye. User ke paas sirf phone + iPad hai.
 
