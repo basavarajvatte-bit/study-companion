@@ -5,7 +5,7 @@ import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4';
 
 const GEMINI_KEY = Deno.env.get('GEMINI_API_KEY') ?? '';
 const GROQ_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
-const GEMINI_MODELS = (Deno.env.get('GEMINI_MODELS') ?? 'gemini-2.5-flash,gemini-2.5-flash-lite').split(',').map((s) => s.trim()).filter(Boolean);
+const GEMINI_MODELS = (Deno.env.get('GEMINI_MODELS') ?? 'gemini-flash-latest,gemini-3.8-flash,gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.5-flash-lite').split(',').map((s) => s.trim()).filter(Boolean);
 const GROQ_MODELS = (Deno.env.get('GROQ_MODELS') ?? 'llama-3.3-70b-versatile').split(',').map((s) => s.trim()).filter(Boolean);
 const EMBED_MODEL = Deno.env.get('GEMINI_EMBED_MODEL') ?? 'gemini-embedding-001';
 const EMBED_DIM = 768;
@@ -73,7 +73,6 @@ async function llm(sb: SupabaseClient, kind: string, system: string, msgs: Msg[]
       const err = e as Error & { status?: number };
       errors.push(`${provider}/${model}: ${err.message}`.slice(0, 200));
       await sb.from('sc_ai_usage').insert({ provider, model, kind, ok: false, error: err.message.slice(0, 300) });
-      if (err.status && err.status < 500 && err.status !== 429 && err.status !== 404) break; // bad request: next model won't help
     }
   }
   const quota = errors.some((x) => /429|quota|exhaust|rate/i.test(x));
