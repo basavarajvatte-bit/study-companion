@@ -1,7 +1,7 @@
 import { h, fill, toast, spinner, errorBox } from '../ui.js';
 import { sb, must } from '../supabase.js';
 import { applyTheme } from '../theme.js';
-import { voices, getVoiceName, getRate, setPref, speak, speechSupported, autoSpeak } from '../speak.js';
+import { voices, getVoiceName, getRate, setPref, speak, speechSupported, autoSpeak, engine, aiVoice, AI_VOICES } from '../speak.js';
 
 const OPTS = {
   language: [['hinglish', 'Hinglish'], ['english', 'English'], ['hindi', 'Hindi'], ['marathi', 'Marathi']],
@@ -42,7 +42,6 @@ export function settingsView(ctx) {
 
 // Bolne ki awaaz — sirf is device par save hoti hai
 function speechCard(field) {
-  if (!speechSupported()) return h('div', { class: 'card' }, h('h2', {}, '🔊 Padh ke sunana'), h('p', { class: 'muted' }, 'Is browser me bolne wali awaaz nahi hai.'));
   const vSel = h('select', {});
   const fillVoices = () => {
     const vs = voices();
@@ -50,15 +49,23 @@ function speechCard(field) {
       ...vs.map((v) => h('option', { value: v.name, selected: v.name === getVoiceName() }, `${v.name} (${v.lang})`)));
   };
   fillVoices();
-  speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
   const rate = h('select', {}, [['0.8', 'Dheere'], ['1', 'Normal'], ['1.2', 'Thoda tez'], ['1.5', 'Tez']]
     .map(([v, l]) => h('option', { value: v, selected: String(getRate()) === v }, l)));
   const auto = h('input', { type: 'checkbox', checked: autoSpeak() });
   vSel.addEventListener('change', () => setPref('sc-tts-voice', vSel.value));
   rate.addEventListener('change', () => setPref('sc-tts-rate', rate.value));
   auto.addEventListener('change', () => setPref('sc-tts-auto', auto.checked ? '1' : '0'));
+  const eng = h('select', {}, [['ai', 'AI awaaz — fluent Hinglish (internet chahiye)'], ['device', 'Phone/iPad ki awaaz (offline, kam natural)']]
+    .map(([v, l]) => h('option', { value: v, selected: engine() === v }, l)));
+  const aiSel = h('select', {}, AI_VOICES.map(([v, l]) => h('option', { value: v, selected: aiVoice() === v }, l)));
+  const aiField = field('AI awaaz kaun si', aiSel), devField = field('Phone ki awaaz', vSel);
+  const show = () => { aiField.hidden = eng.value !== 'ai'; devField.hidden = eng.value === 'ai'; };
+  eng.addEventListener('change', () => { setPref('sc-tts-engine', eng.value); show(); });
+  aiSel.addEventListener('change', () => setPref('sc-tts-aivoice', aiSel.value));
+  show();
   return h('div', { class: 'card' }, h('h2', {}, '🔊 Padh ke sunana'),
-    field('Awaaz', vSel), field('Speed', rate),
+    field('Kaun padhe', eng), aiField, devField, field('Speed', rate),
     h('label', { class: 'row gap small', style: 'margin-bottom:.75rem' }, auto, 'AI ka har jawab apne aap bolkar sunao'),
-    h('button', { class: 'btn', type: 'button', onclick: () => speak('Namaste! Main aapka study companion hoon. PCOS me insulin resistance hoti hai.', 'test') }, '▶ Awaaz test karo'));
+    h('button', { class: 'btn', type: 'button', onclick: () => speak('Namaste! Main aapka study companion hoon. Aaj hum PCOS padhenge. PCOS me insulin resistance hoti hai, jisse androgen badh jaate hain.', 'test') }, '▶ Awaaz test karo'));
 }
