@@ -1,0 +1,82 @@
+import { h, spinner } from './ui.js';
+import { sb } from './supabase.js';
+import { initTheme } from './theme.js';
+import { authView } from './pages/auth.js';
+import { homeView } from './pages/home.js';
+import { libraryView } from './pages/library.js';
+import { documentView, pageView } from './pages/document.js';
+import { settingsView } from './pages/settings.js';
+
+initTheme();
+
+// Nav: built sections are links; later-phase sections are shown as "coming in Phase N" info pages.
+const NAV = [
+  ['home', 'Home', '🏠'], ['library', 'My Library', '📚'], ['tutor', 'AI Tutor', '🧑‍🏫', 2],
+  ['flashcards', 'Flashcards', '🃏', 3], ['tests', 'Practice Tests', '📝', 3], ['revision', 'Revision', '🔁', 4],
+  ['performance', 'Performance', '📈', 4], ['settings', 'Settings', '⚙️'],
+];
+const MOBILE = ['home', 'library', 'tutor', 'revision', 'settings'];
+
+const SOON = {
+  tutor: 'PDF se interactive teaching, sawal-jawab, page references ke saath.',
+  flashcards: 'Atomic Anki-style cards, Again/Hard/Good/Easy, Anki export.',
+  tests: 'MCQ, clinical cases, viva, timed mock tests, negative marking.',
+  revision: 'FSRS spaced repetition, roz ki revision queue.',
+  performance: 'Strong/weak topics, retention, honest mastery score.',
+};
+
+const app = document.getElementById('app');
+let ctx = { user: null };
+let rendered = false;
+
+function soonView(key) {
+  const item = NAV.find((n) => n[0] === key);
+  return h('div', {}, h('h1', {}, `${item[2]} ${item[1]}`),
+    h('div', { class: 'card soft' }, h('span', { class: 'badge info' }, `Phase ${item[3]}`), h('p', {}, SOON[key]),
+      h('p', { class: 'muted small' }, 'Ye section abhi ban raha hai. Tab tak Library me PDFs daal ke ready rakho.'),
+      h('a', { class: 'btn', href: '#/library' }, 'Library kholo')));
+}
+
+function route() {
+  const parts = (location.hash.replace(/^#\/?/, '') || 'home').split('/');
+  const [r, a, b, c] = parts;
+  if (r === 'doc' && a && b === 'page' && c) return ['library', () => pageView(ctx, a, c)];
+  if (r === 'doc' && a) return ['library', () => documentView(ctx, a)];
+  const views = { home: homeView, library: libraryView, settings: settingsView };
+  if (views[r]) return [r, () => views[r](ctx)];
+  if (SOON[r]) return [r, () => soonView(r)];
+  return ['home', () => homeView(ctx)];
+}
+
+function shell(active, view) {
+  const link = ([k, label, icon, phase]) => h('a', { href: `#/${k}`, class: `nav ${k === active ? 'on' : ''}`, 'aria-current': k === active ? 'page' : null },
+    h('span', { class: 'ic' }, icon), h('span', { class: 'lb' }, label), phase ? h('span', { class: 'ph' }, `P${phase}`) : null);
+  return h('div', { class: 'shell' },
+    h('aside', { class: 'side' }, h('div', { class: 'brand' }, '🩺 Study Companion'), NAV.map(link)),
+    h('main', { class: 'main' }, view),
+    h('nav', { class: 'bottom' }, NAV.filter((n) => MOBILE.includes(n[0])).map(link)));
+}
+
+function render() {
+  if (!ctx.user) { app.replaceChildren(authView()); return; }
+  if (ctx.recovery) { app.replaceChildren(authView({ recovery: true })); return; }
+  const [active, make] = route();
+  app.replaceChildren(shell(active, make()));
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', render);
+app.replaceChildren(spinner('Shuru ho raha hai…'));
+
+sb.auth.onAuthStateChange((event, session) => {
+  const prev = ctx.user?.id;
+  ctx.user = session?.user || null;
+  if (event === 'PASSWORD_RECOVERY') ctx.recovery = true;
+  if (event === 'USER_UPDATED') ctx.recovery = false;
+  // Same user, sirf token refresh/tab focus → UI dobara mat banao (form ka data na mite)
+  if (rendered && prev === ctx.user?.id && !['PASSWORD_RECOVERY', 'USER_UPDATED'].includes(event)) return;
+  rendered = true;
+  setTimeout(render, 0);
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
