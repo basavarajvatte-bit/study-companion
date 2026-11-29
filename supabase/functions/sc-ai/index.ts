@@ -25,9 +25,9 @@ class UserError extends Error { constructor(msg: string, public status = 400) { 
 type Msg = { role: 'user' | 'assistant'; content: string };
 type LlmOut = { text: string; provider: string; model: string; inTok?: number; outTok?: number };
 
-async function geminiChat(model: string, system: string, msgs: Msg[], jsonMode: boolean): Promise<LlmOut> {
+async function geminiChat(model: string, system: string, msgs: Msg[], jsonMode: boolean, signal?: AbortSignal): Promise<LlmOut> {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
+    method: 'POST', signal,
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
@@ -42,9 +42,9 @@ async function geminiChat(model: string, system: string, msgs: Msg[], jsonMode: 
   return { text, provider: 'gemini', model, inTok: data?.usageMetadata?.promptTokenCount, outTok: data?.usageMetadata?.candidatesTokenCount };
 }
 
-async function groqChat(model: string, system: string, msgs: Msg[], jsonMode: boolean): Promise<LlmOut> {
+async function groqChat(model: string, system: string, msgs: Msg[], jsonMode: boolean, signal?: AbortSignal): Promise<LlmOut> {
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
+    method: 'POST', signal,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${GROQ_KEY}` },
     body: JSON.stringify({
       model, temperature: 0.4, max_tokens: 4096,
@@ -57,28 +57,59 @@ async function groqChat(model: string, system: string, msgs: Msg[], jsonMode: bo
   return { text: data.choices?.[0]?.message?.content ?? '', provider: 'groq', model, inTok: data.usage?.prompt_tokens, outTok: data.usage?.completion_tokens };
 }
 
-// Router: try each configured free provider in order; on quota/server error move to the next.
+// Router — staggered race (user's design): start model 1; if it hasn't answered in 4 seconds,
+// start model 2 as well (model 1 keeps running), then 3, then 4. If one fails, the next starts
+// at once. The first good answer wins and the others are cancelled.
+const STAGGER_MS = 4000;
+const MAX_MODELS = 4;
+type ChatFn = (m: string, s: string, x: Msg[], j: boolean, signal?: AbortSignal) => Promise<LlmOut>;
+
 async function llm(sb: SupabaseClient, kind: string, system: string, msgs: Msg[], jsonMode = true): Promise<LlmOut> {
-  const chain: Array<[string, (m: string, s: string, x: Msg[], j: boolean) => Promise<LlmOut>, string]> = [];
+  const chain: Array<[string, ChatFn, string]> = [];
   if (GEMINI_KEY) for (const m of GEMINI_MODELS) chain.push(['gemini', geminiChat, m]);
   if (GROQ_KEY) for (const m of GROQ_MODELS) chain.push(['groq', groqChat, m]);
-  if (!chain.length) throw new UserError('Koi AI key set nahi hai (GEMINI_API_KEY).', 503);
+  const list = chain.slice(0, MAX_MODELS);
+  if (!list.length) throw new UserError('Koi AI key set nahi hai (GEMINI_API_KEY).', 503);
   const errors: string[] = [];
-  for (const [provider, fn, model] of chain) {
-    try {
-      const out = await fn(model, system, msgs, jsonMode);
-      await sb.from('sc_ai_usage').insert({ provider, model, kind, input_tokens: out.inTok ?? null, output_tokens: out.outTok ?? null, ok: true });
-      return out;
-    } catch (e) {
-      const err = e as Error & { status?: number };
-      errors.push(`${provider}/${model}: ${err.message}`.slice(0, 200));
-      await sb.from('sc_ai_usage').insert({ provider, model, kind, ok: false, error: err.message.slice(0, 300) });
-    }
-  }
-  const quota = errors.some((x) => /429|quota|exhaust|rate/i.test(x));
-  throw new UserError(quota
-    ? 'Free AI ki aaj ki limit khatam ho gayi lagti hai. Thodi der baad try karo. (Koi paid AI apne aap chalu nahi hogi.)'
-    : 'AI se jawab nahi mila: ' + errors.join(' | '), quota ? 429 : 502);
+  const log = (row: Record<string, unknown>) => sb.from('sc_ai_usage').insert({ kind, ...row }).then(() => {}, () => {});
+
+  return await new Promise<LlmOut>((resolve, reject) => {
+    let next = 0, running = 0, done = false;
+    let timer: number | undefined;
+    const ctrls: AbortController[] = [];
+    const finishFail = () => {
+      const quota = errors.some((x) => /429|quota|exhaust|rate/i.test(x));
+      reject(new UserError(quota
+        ? 'Free AI ki limit abhi khatam lagti hai. Thodi der baad try karo. (Koi paid AI apne aap chalu nahi hogi.)'
+        : 'AI se jawab nahi mila: ' + errors.join(' | '), quota ? 429 : 502));
+    };
+    const launch = () => {
+      if (done || next >= list.length) return;
+      const [provider, fn, model] = list[next++];
+      const ac = new AbortController();
+      ctrls.push(ac); running++;
+      clearTimeout(timer);
+      if (next < list.length) timer = setTimeout(launch, STAGGER_MS);
+      const t0 = Date.now();
+      fn(model, system, msgs, jsonMode, ac.signal).then(async (out) => {
+        running--;
+        if (done) return;
+        done = true; clearTimeout(timer);
+        ctrls.forEach((c) => { if (c !== ac) c.abort(); });
+        await log({ provider, model, input_tokens: out.inTok ?? null, output_tokens: out.outTok ?? null, ok: true, error: `won in ${Date.now() - t0}ms` });
+        resolve(out);
+      }, async (e) => {
+        running--;
+        if (done || (e as Error).name === 'AbortError') return;
+        const msg = (e as Error).message || 'error';
+        errors.push(`${provider}/${model}: ${msg}`.slice(0, 200));
+        await log({ provider, model, ok: false, error: msg.slice(0, 300) });
+        if (next < list.length) launch();          // failed → start the next one immediately
+        else if (running === 0) { clearTimeout(timer); finishFail(); }
+      });
+    };
+    launch();
+  });
 }
 
 async function embed(texts: string[], task: 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY'): Promise<number[][]> {
