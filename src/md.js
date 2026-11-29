@@ -5,9 +5,7 @@ const inline = (s) => esc(s)
   .replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,!?:;]|$)/g, '$1<i>$2</i>')
   .replace(/`([^`]+)`/g, '<code>$1</code>');
 
-export function md(text) {
-  const el = document.createElement('div');
-  el.className = 'md';
+export function toHtml(text) {
   const lines = String(text ?? '').replace(/\r/g, '').split('\n');
   let html = '', list = null;
   const close = () => { if (list) { html += `</${list}>`; list = null; } };
@@ -21,6 +19,12 @@ export function md(text) {
     else { close(); html += `<p>${inline(l)}</p>`; }
   }
   close();
-  el.innerHTML = html; // safe: every text piece passed through esc()
+  return html;
+}
+
+export function md(text) {
+  const el = document.createElement('div');
+  el.className = 'md';
+  el.innerHTML = toHtml(text); // safe: every text piece passed through esc()
   return el;
 }

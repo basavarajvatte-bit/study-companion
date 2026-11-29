@@ -14,6 +14,8 @@ import { revisionView } from './pages/revision.js';
 import { trackRoute } from './tracker.js';
 import { vivaView } from './pages/viva.js';
 import { graphView } from './pages/graph.js';
+import { healthView } from './pages/health.js';
+import { audit } from './supabase.js';
 
 initTheme();
 
@@ -45,6 +47,7 @@ function route() {
   if (r === 'flashcards') return ['flashcards', () => cardsHome(ctx, params)];
   if (r === 'viva') return ['tutor', () => vivaView(ctx)];
   if (r === 'graph') return ['tutor', () => graphView(ctx)];
+  if (r === 'health') return ['settings', () => healthView(ctx)];
   if (r === 'revision') return ['revision', () => revisionView(ctx)];
   if (r === 'performance') return ['performance', () => performanceView(ctx)];
   if (r === 'review') return ['flashcards', () => reviewSession(ctx)];
@@ -90,5 +93,11 @@ sb.auth.onAuthStateChange((event, session) => {
   rendered = true;
   setTimeout(render, 0);
 });
+
+// Monitoring: app ki galtiyan (max 5 per visit) audit log me — System health page par dikhti hain
+let errCount = 0;
+const logErr = (msg, extra = {}) => { if (!ctx.user || errCount++ >= 5) return; audit('client.error', null, null, { msg: String(msg).slice(0, 300), hash: location.hash, ...extra }); };
+window.addEventListener('error', (e) => logErr(e.message, { src: (e.filename || '').split('/').pop(), line: e.lineno }));
+window.addEventListener('unhandledrejection', (e) => logErr(e.reason?.message || e.reason));
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

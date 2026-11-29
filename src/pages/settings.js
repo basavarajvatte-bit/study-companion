@@ -1,6 +1,8 @@
 import { h, fill, toast, spinner, errorBox } from '../ui.js';
 import { sb, must } from '../supabase.js';
 import { applyTheme } from '../theme.js';
+import { exportAll, restoreAll } from '../backup.js';
+import { download } from '../study.js';
 import { voices, getVoiceName, getRate, setPref, speak, speechSupported, autoSpeak, engine, aiVoice, AI_VOICES } from '../speak.js';
 
 const OPTS = {
@@ -32,6 +34,7 @@ export function settingsView(ctx) {
           field('Roz kitne minute padhoge', f.daily_minutes), field('Theme', f.theme),
           h('button', { class: 'btn primary', type: 'submit' }, 'Save karo')),
         speechCard(field),
+        backupCard(ctx),
         h('div', { class: 'card' }, h('p', { class: 'muted small' }, `Login: ${ctx.user.email}`),
           h('button', { class: 'btn danger', onclick: async () => { await sb.auth.signOut(); location.hash = '#/'; } }, 'Logout')));
     } catch (e) { fill(root, errorBox(e.message, load)); }
@@ -74,4 +77,37 @@ function speechCard(field) {
     h('label', { class: 'row gap small', style: 'margin-bottom:.75rem' }, auto, 'AI ka har jawab apne aap bolkar sunao'),
     micBox,
     h('button', { class: 'btn', type: 'button', onclick: () => speak('Namaste! Main aapka study companion hoon. Aaj hum PCOS padhenge. PCOS me insulin resistance hoti hai, jisse androgen badh jaate hain.', 'test') }, '▶ Awaaz test karo'));
+}
+
+// 💾 Backup / restore + monitoring link
+function backupCard(ctx) {
+  const status = h('p', { class: 'small muted' });
+  const fileIn = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files[0]; fileIn.value = '';
+    if (!f) return;
+    if (f.size > 100 * 1024 * 1024) return toast('File bahut badi hai', 'bad');
+    if (!confirm('Backup se data wapas laayein? Jo data pehle se hai wo nahi mitega, sirf jo nahi hai wo judega.')) return;
+    try {
+      const rep = await restoreAll(JSON.parse(await f.text()), ctx.user.id, (t) => { status.textContent = `Wapas la raha hoon: ${t}…`; });
+      const n = Object.values(rep).reduce((a, b) => a + b, 0);
+      status.textContent = `✅ ${n} cheezein wapas aayi. PDFs ke liye "AI ke liye taiyaar karo" ek baar dabana padega.`;
+      toast('Backup se data wapas aa gaya', 'good');
+    } catch (e) { status.textContent = ''; toast(e.message, 'bad'); }
+  });
+  return h('div', { class: 'card' }, h('h2', {}, '💾 Backup'),
+    h('p', { class: 'muted small' }, 'Aapke notes, sawal, test result, flashcards, revision history aur PDFs ka padha hua text ek file me. Hafte me ek baar download karke Files/Drive me rakh lo.'),
+    h('div', { class: 'row gap wrap' },
+      h('button', { class: 'btn primary', type: 'button', onclick: async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        try {
+          const data = await exportAll((t) => { status.textContent = `Jama kar raha hoon: ${t}…`; });
+          download(`study-companion-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), 'application/json');
+          status.textContent = '✅ Backup file download ho gayi.';
+        } catch (err) { status.textContent = ''; toast(err.message, 'bad'); }
+        b.disabled = false;
+      } }, '⬇️ Backup download karo'),
+      h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, '⬆️ Backup se wapas laao'), fileIn,
+      h('a', { class: 'btn', href: '#/health' }, '🩺 System health')),
+    status);
 }

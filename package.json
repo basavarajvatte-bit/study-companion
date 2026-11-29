@@ -1,0 +1,10 @@
+{
+  "name": "study-companion",
+  "private": true,
+  "type": "module",
+  "description": "AI personal study companion (PWA, no build step). Tests use only Node's built-in runner.",
+  "scripts": {
+    "test": "node --test tests/fsrs.test.mjs tests/study.test.mjs tests/analytics.test.mjs tests/graph.test.mjs tests/md.test.mjs tests/backup.test.mjs && node --experimental-strip-types --test tests/validate.test.mjs",
+    "test:pdf": "node tests/analyze.test.mjs"
+  }
+}

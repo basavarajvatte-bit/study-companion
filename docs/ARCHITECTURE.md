@@ -59,12 +59,12 @@ Har table me `user_id` + policy `user_id = auth.uid()`.
 
 ## 4. Roadmap
 
-1. **Foundation** ✅ code: auth, PWA, upload, page-wise extraction, OCR, headings, status, delete, settings.
-2. AI learning: chunks + embeddings, hybrid search, page-cited Q&A, chapters/topics, Teaching Agent (step-by-step, buttons: explain again / example / deeper / continue).
-3. Active learning: question generator, evaluator (progressive hints), flashcards, Anki CSV export.
-4. Memory: FSRS, daily queue, analytics, weak topics, study planner.
-5. Advanced: voice (browser speech + Whisper option), diagram explanation, knowledge graph.
-6. Production: security tests, backups, monitoring, performance.
+1. **Foundation** ✅: auth, PWA, upload, page-wise extraction, OCR, headings, status, delete, settings.
+2. ✅ AI learning: chunks + embeddings, hybrid search, page-cited Q&A, chapters/topics, Teaching Agent (step-by-step, buttons: explain again / example / deeper / continue).
+3. ✅ Active learning: question generator, evaluator (progressive hints), flashcards, Anki CSV export.
+4. ✅ Memory: FSRS, daily queue, analytics, weak topics, study planner.
+5. ✅ Advanced: voice (browser speech + Whisper option), diagram explanation, knowledge graph.
+6. ✅ Production: security tests, backups, monitoring, performance.
 
 ## 5. Infrastructure (₹0 start)
 
