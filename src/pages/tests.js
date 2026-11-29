@@ -2,6 +2,8 @@ import { h, fill, spinner, errorBox, toast, fmtDate } from '../ui.js';
 import { md } from '../md.js';
 import { topicPicker, inBatches } from './picker.js';
 import { speakButton } from '../speak.js';
+import { micButton } from '../voice.js';
+import { imageUrl } from '../plus.js';
 import {
   TYPE_LABEL, AUTO_GRADED, questionBank, generateQuestions, gradeLocal, evalAnswer, scoreTest, createTest, getTest,
   listTests, questionsByIds, saveAttempts, testAttempts, finishTest, toggleBookmark, wrongNotebook, bookmarks, practiceStats,
@@ -91,6 +93,13 @@ export function testsHome() {
   return root;
 }
 
+function qImage(q) {
+  if (!q.image_path) return null;
+  const img = h('img', { class: 'pageimg', alt: 'Sawal ki image' });
+  imageUrl(q.image_path).then((u) => { if (u) img.src = u; else img.remove(); });
+  return img;
+}
+
 function srcBadge(q) { return q.source === 'pyq' ? h('span', { class: 'badge good' }, 'Asli PYQ') : h('span', { class: 'badge muted' }, 'AI practice'); }
 
 // #/test/<id>
@@ -135,10 +144,11 @@ export function testRun(ctx, id) {
           input = h('textarea', { rows: 3, placeholder: 'Apna jawab likho…', maxlength: 2000 });
           input.value = a || '';
           input.addEventListener('input', () => { ans[q.id] = input.value; persist(); paintPalette(); });
+          input = h('div', {}, input, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:.4rem' }, micButton(input, { label: '🎤 Bolkar likho' })));
         }
         fill(body,
           h('div', { class: 'row between wrap' }, h('span', { class: 'muted small' }, `Sawal ${i + 1} / ${qs.length} · ${TYPE_LABEL[q.type]}${q.type === 'multi' ? ' (ek se zyada sahi)' : ''}`), srcBadge(q)),
-          h('div', { class: 'card qcard' }, md(q.stem), input),
+          h('div', { class: 'card qcard' }, qImage(q), md(q.stem), input),
           h('div', { class: 'row between' },
             h('button', { class: 'btn', disabled: i === 0, onclick: () => go(i - 1) }, '← Pichla'),
             i < qs.length - 1 ? h('button', { class: 'btn primary', onclick: () => go(i + 1) }, 'Agla →')
@@ -216,7 +226,7 @@ export function reviewItem(q, att) {
   return h('div', { class: `card rv ${v ? 'v-' + v : ''}` },
     h('div', { class: 'row between wrap' }, v ? h('span', { class: `badge ${v === 'correct' ? 'good' : v === 'partial' ? 'warn' : v === 'wrong' ? 'bad' : 'muted'}` },
       { correct: '✅ Sahi', partial: '🟡 Aadha', wrong: '❌ Galat', skipped: '⏭ Chhoda' }[v]) : h('span'), srcBadge(q)),
-    md(q.stem),
+    qImage(q), md(q.stem),
     att ? h('p', { class: 'small' }, h('b', {}, 'Aapka jawab: '), answerText(q, att.answer)) : null,
     h('p', { class: 'small good' }, h('b', {}, 'Sahi jawab: '), correctText(q)),
     att?.feedback ? h('div', { class: 'small' }, md(att.feedback)) : null,

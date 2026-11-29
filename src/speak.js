@@ -177,3 +177,13 @@ if (ok) {
   speechSynthesis.addEventListener?.('voiceschanged', () => {});
   window.addEventListener('hashchange', stop); // page badla to bolna band
 }
+
+/** Speak and wait until finished (used by the hands-free viva). */
+export function speakAsync(text) {
+  return new Promise((res) => {
+    const id = 'async' + Date.now();
+    if (!speak(text, id)) return res();
+    const f = () => { if (current !== id) { subs.delete(f); res(); } };
+    subs.add(f);
+  });
+}

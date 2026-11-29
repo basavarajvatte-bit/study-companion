@@ -4,6 +4,7 @@ import { listDocuments, getDocument, getHeadings } from '../docs.js';
 import { ask, teach, listSessions, getMessages, getSession, topicsFromHeadings } from '../ai.js';
 import { startIndex, getIndexJob, subscribe } from '../jobs.js';
 import { speakButton, speak, autoSpeak, setPref, speechSupported } from '../speak.js';
+import { micButton } from '../voice.js';
 
 const pageChips = (docId, pages) => pages?.length
   ? h('div', { class: 'chips' }, h('span', { class: 'muted small' }, 'Source:'), pages.map((p) => h('a', { class: 'chip', href: `#/doc/${docId}/page/${p}` }, `p${p}`)))
@@ -34,6 +35,7 @@ export function tutorHome() {
     try {
       const docs = (await listDocuments()).filter((d) => d.page_count);
       fill(root, h('h1', {}, '🧑‍🏫 AI Tutor'),
+        h('div', { class: 'row gap wrap', style: 'margin-bottom:1rem' }, h('a', { class: 'btn', href: '#/viva' }, '🎙 Voice Viva'), h('a', { class: 'btn', href: '#/graph' }, '🕸 Knowledge Graph')),
         h('p', { class: 'muted' }, 'Kaunsi PDF padhni hai?'),
         docs.length ? h('ul', { class: 'list card' }, docs.map((d) => h('li', {}, h('a', { href: `#/tutor/${d.id}`, class: 'row between' },
           h('span', {}, h('b', {}, d.title), h('div', { class: 'muted small' }, `${d.page_count} pages`)),
@@ -136,7 +138,7 @@ export function askView(ctx, docId, sessionId) {
   const root = h('div', {},
     h('a', { href: `#/tutor/${docId}`, class: 'muted small' }, '← Wapas'),
     h('h1', {}, '💬 Sawal pucho'), autoToggle(), log,
-    h('form', { class: 'composer', onsubmit: send }, input, btn));
+    h('form', { class: 'composer', onsubmit: send }, input, micButton(input), btn));
   if (sid) getMessages(sid).then((ms) => { ms.forEach((m) => log.append(bubble(docId, m))); log.lastChild?.scrollIntoView({ block: 'end' }); })
     .catch((e) => log.append(errorBox(e.message)));
   return root;
@@ -153,7 +155,7 @@ export function teachView(ctx, sessionId) {
       const bar = h('div', { class: 'bar' }, h('i'));
       const controls = h('div', { class: 'controls' });
       const answer = h('textarea', { rows: 2, placeholder: 'Apna jawab likho…', maxlength: 2000 });
-      const ansForm = h('form', { class: 'composer' }, answer, h('button', { class: 'btn primary', type: 'submit' }, 'Jawab do'));
+      const ansForm = h('form', { class: 'composer' }, answer, micButton(answer), h('button', { class: 'btn primary', type: 'submit' }, 'Jawab do'));
       let state = s.state || {};
       let busy = false;
 

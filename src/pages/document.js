@@ -4,6 +4,7 @@ import { startJob, getJob, subscribe } from '../jobs.js';
 import { progressBar } from './library.js';
 import { readyNote } from './tutor.js';
 import { speakButton } from '../speak.js';
+import { visualPanel } from './visual.js';
 
 export function documentView(ctx, id) {
   const root = h('div', {}, spinner());
@@ -56,7 +57,7 @@ export function documentView(ctx, id) {
             : h('p', { class: 'muted' }, 'Headings nahi mile. Phase 2 me AI chapters khud banayega.'),
           heads.length ? h('p', { class: 'muted small' }, heads[0].source === 'bookmark' ? 'Source: PDF bookmarks' : 'Source: bade font wali lines (andaza)') : null),
         h('div', { class: 'card' }, h('h2', {}, 'Har page ka haal'),
-          h('p', { class: 'muted small' }, '🖼 = image/diagram hai · ▦ = table jaisa lagta hai (Phase 5 me AI samjhayega)'),
+          h('p', { class: 'muted small' }, '🖼 = image/diagram hai · ▦ = table jaisa lagta hai (page kholo → "🖼 Diagram samjhao")'),
           h('div', { class: 'pagegrid' }, pages.map((p) => h('a', {
             href: `#/doc/${id}/page/${p.page_number}`, class: `pg ${p.status}`, title: p.error || `${p.char_count} akshar`,
           }, p.page_number, p.image_count ? ' 🖼' : '', p.table_hint ? ' ▦' : '')))));
@@ -70,6 +71,7 @@ export function documentView(ctx, id) {
 export function pageView(ctx, id, n) {
   n = parseInt(n, 10);
   const root = h('div', {}, spinner());
+  const reload = () => root.replaceWith(pageView(ctx, id, n));
   (async () => {
     try {
       const [doc, p] = await Promise.all([getDocument(id), getPage(id, n)]);
@@ -85,9 +87,10 @@ export function pageView(ctx, id, n) {
               `${p.char_count} akshar · method: ${p.method}${p.ocr_confidence != null ? ` · OCR bharosa ${Math.round(p.ocr_confidence)}%` : ''}${p.image_count ? ` · ${p.image_count} image` : ''}`)),
             p.error ? h('p', { class: 'bad small' }, p.error) : null,
             p.ocr_confidence != null && p.ocr_confidence < 70 ? h('p', { class: 'warn small' }, 'OCR bharosa kam hai — kuch shabd galat ho sakte hain. Asli page se milao.') : null,
-            p.image_count ? h('p', { class: 'muted small' }, 'Is page par image/diagram hai. Uski explanation Phase 5 me aayegi; abhi asli PDF me dekho.') : null,
+            p.image_count ? h('p', { class: 'muted small' }, 'Is page par image/diagram hai — neeche "🖼 Diagram samjhao" dabao.') : null,
             p.text ? h('div', { class: 'row', style: 'margin-top:.6rem' }, speakButton(() => p.text, 'Ye page suno')) : null,
             h('pre', { class: 'pagetext' }, p.text || '(koi text nahi)')),
+        visualPanel(doc, p, reload),
         h('button', { class: 'btn', onclick: async () => {
           const w = window.open('', '_blank');
           try { const u = await signedUrl(doc, n); if (w) w.location = u; else location.href = u; }

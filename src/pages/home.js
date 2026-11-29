@@ -17,7 +17,7 @@ export function homeView(ctx) {
         h('div', { class: 'tiles' },
           tile(`${D.totals.streak} 🔥`, 'Din lagataar'), tile(cs.due, 'Aaj card revision'), tile(pct(D.o.mastery), `Mastery (${D.o.tested}/${D.o.topics} topics)`),
           tile(pct(D.totals.accuracy), `Accuracy (${D.totals.attempted} sawal)`), tile(hrs(D.totals.studySec), 'Kul padhai'), tile(s.docs, 'PDFs')),
-        h('div', { class: 'row gap wrap', style: 'margin-bottom:1rem' }, h('a', { class: 'btn', href: '#/revision' }, '🔁 Aaj ka plan'), h('a', { class: 'btn', href: '#/library' }, '📚 My Library'), h('a', { class: 'btn', href: '#/performance' }, '📈 Performance')),
+        h('div', { class: 'row gap wrap', style: 'margin-bottom:1rem' }, h('a', { class: 'btn', href: '#/revision' }, '🔁 Aaj ka plan'), h('a', { class: 'btn', href: '#/library' }, '📚 My Library'), h('a', { class: 'btn', href: '#/performance' }, '📈 Performance'), h('a', { class: 'btn', href: '#/viva' }, '🎙 Viva'), h('a', { class: 'btn', href: '#/graph' }, '🕸 Graph')),
         cs.due + cs.fresh ? h('a', { class: 'btn primary full', href: '#/review', style: 'margin-bottom:1rem' }, `▶ Aaj ke ${cs.due + Math.min(20, cs.fresh)} cards revise karo`) : null,
         h('div', { class: 'card' },
           h('div', { class: 'row between' }, h('h2', {}, 'Haal ki PDFs'), h('a', { class: 'btn', href: '#/library' }, '+ PDF daalo')),

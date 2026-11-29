@@ -12,6 +12,8 @@ import { cardsHome, reviewSession } from './pages/cards.js';
 import { performanceView } from './pages/performance.js';
 import { revisionView } from './pages/revision.js';
 import { trackRoute } from './tracker.js';
+import { vivaView } from './pages/viva.js';
+import { graphView } from './pages/graph.js';
 
 initTheme();
 
@@ -41,6 +43,8 @@ function route() {
   if (r === 'notebook') return ['tests', () => notebookView(ctx, 'wrong')];
   if (r === 'bookmarks') return ['tests', () => notebookView(ctx, 'bookmarks')];
   if (r === 'flashcards') return ['flashcards', () => cardsHome(ctx, params)];
+  if (r === 'viva') return ['tutor', () => vivaView(ctx)];
+  if (r === 'graph') return ['tutor', () => graphView(ctx)];
   if (r === 'revision') return ['revision', () => revisionView(ctx)];
   if (r === 'performance') return ['performance', () => performanceView(ctx)];
   if (r === 'review') return ['flashcards', () => reviewSession(ctx)];
@@ -68,7 +72,7 @@ function render() {
   const [active, make] = route();
   app.replaceChildren(shell(active, make()));
   const h0 = location.hash.replace(/^#\/?/, '').split('/');
-  trackRoute({ teach: 'tutor', ask: 'ask', test: 'test', review: 'review', doc: h0[2] === 'page' ? 'reading' : null }[h0[0]] ?? null,
+  trackRoute({ teach: 'tutor', ask: 'ask', viva: 'test', graph: 'tutor', test: 'test', review: 'review', doc: h0[2] === 'page' ? 'reading' : null }[h0[0]] ?? null,
     (h0[0] === 'ask' || h0[0] === 'doc') ? h0[1] || null : null);
   window.scrollTo(0, 0);
 }

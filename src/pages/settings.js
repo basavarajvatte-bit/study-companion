@@ -64,8 +64,14 @@ function speechCard(field) {
   eng.addEventListener('change', () => { setPref('sc-tts-engine', eng.value); show(); });
   aiSel.addEventListener('change', () => setPref('sc-tts-aivoice', aiSel.value));
   show();
+  const micEng = h('select', {}, [['auto', 'Phone ki mic service (tez, free)'], ['ai', 'AI se suno (Hinglish behtar, internet)']].map(([v, l]) => h('option', { value: v, selected: (localStorage.getItem('sc-mic-engine') || 'auto') === v }, l)));
+  const micL = h('select', {}, [['en-IN', 'Roman Hinglish / English (en-IN)'], ['hi-IN', 'Hindi Devanagari (hi-IN)'], ['mr-IN', 'Marathi (mr-IN)']].map(([v, l]) => h('option', { value: v, selected: (localStorage.getItem('sc-mic-lang') || 'en-IN') === v }, l)));
+  micEng.addEventListener('change', () => setPref('sc-mic-engine', micEng.value));
+  micL.addEventListener('change', () => setPref('sc-mic-lang', micL.value));
+  const micBox = h('div', {}, h('h2', { style: 'margin-top:1rem' }, '🎤 Bolkar jawab dena'), field('Kaun sune', micEng), field('Mic ki bhasha', micL));
   return h('div', { class: 'card' }, h('h2', {}, '🔊 Padh ke sunana'),
     field('Kaun padhe', eng), aiField, devField, field('Speed', rate),
     h('label', { class: 'row gap small', style: 'margin-bottom:.75rem' }, auto, 'AI ka har jawab apne aap bolkar sunao'),
+    micBox,
     h('button', { class: 'btn', type: 'button', onclick: () => speak('Namaste! Main aapka study companion hoon. Aaj hum PCOS padhenge. PCOS me insulin resistance hoti hai, jisse androgen badh jaate hain.', 'test') }, '▶ Awaaz test karo'));
 }

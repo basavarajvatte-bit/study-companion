@@ -52,6 +52,6 @@ export function topicsFromHeadings(heads, pageCount) {
     return { title: h.title, level: h.level, page_from: h.page_number, page_to: next ? Math.max(h.page_number, next.page_number - 1) : pageCount };
   });
   // Pehli heading se pehle ke pages bhi kisi topic me aayein (koi page chhoote nahi)
-  if (list[0].page_number > 1) out.unshift({ title: `Shuruati pages (p1–${list[0].page_number - 1})`, level: 1, page_from: 1, page_to: list[0].page_number - 1 });
+  if (list[0].page_number > 1) out.unshift({ title: 'Shuruati pages', level: 1, page_from: 1, page_to: list[0].page_number - 1 });
   return out;
 }

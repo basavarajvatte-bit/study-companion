@@ -101,3 +101,13 @@ details summary{cursor:pointer;color:var(--pri);margin-top:.4rem}
 .planitem.done{opacity:.55}.planitem.done b{text-decoration:line-through}.planitem input[type=checkbox]{width:24px;min-height:24px;margin-top:.15rem}
 .mins{width:72px;min-height:36px;margin:0;padding:.3rem .5rem}.tile.warn .num{color:var(--warn)}
 form.row input[type=text]{margin:0}
+
+.mic{min-width:46px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:600;cursor:pointer;padding:0 .6rem}
+.mic.on{background:var(--bad);color:#fff;border-color:var(--bad);animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.6}}
+.composer.viva textarea{min-height:90px}
+.pageimg{width:100%;max-height:520px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff;margin:.4rem 0}
+.graphwrap{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.4rem;margin-bottom:1rem;overflow:auto}
+.graph{width:100%;height:auto;display:block}
+.graph .edge{stroke:var(--line);stroke-width:1.4}.graph .edge.pre{stroke-dasharray:5 4;stroke:var(--muted)}
+.graph .node{cursor:pointer}.graph .node text{font-size:14px;fill:var(--text);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.graph .node:focus circle,.graph .node:hover circle{stroke:var(--text);stroke-width:2}
